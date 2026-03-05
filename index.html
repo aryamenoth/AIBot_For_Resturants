@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot Solution - Violet Deck</title>
+    <!-- Fonts: Outfit for headings, Inter for clean UI text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* Violet & Black Theme */
+            --primary: #8b5cf6; /* Violet */
+            --primary-dark: #6d28d9;
+            --primary-glow: rgba(139, 92, 246, 0.4);
+            --bg-dark: #050505;
+            --bg-card: rgba(20, 20, 25, 0.6);
+            --border-color: rgba(139, 92, 246, 0.2);
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --success: #22c55e;
+            --accent: #f43f5e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            font-size: 14px; /* Smaller base font as requested */
+            line-height: 1.5;
+        }
+
+        /* --- Layout --- */
+        #app {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 3rem 5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform: scale(0.96) translateY(20px);
+            z-index: 1;
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1) translateY(0);
+            z-index: 10;
+        }
+
+        /* --- Typography --- */
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.8rem; /* Slightly smaller */
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #fff 30%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.03em;
+        }
+
+        h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: var(--text-main);
+            border-left: 4px solid var(--primary);
+            padding-left: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.8rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        p {
+            color: var(--text-muted);
+            margin-bottom: 0.8rem;
+            font-weight: 400;
+        }
+
+        /* --- Lists --- */
+        ul {
+            list-style: none;
+        }
+
+        li {
+            font-size: 0.95rem;
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: flex-start;
+            color: var(--text-main);
+        }
+
+        li i {
+            color: var(--primary);
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+            margin-top: 3px;
+        }
+
+        /* --- Grids --- */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            height: 100%;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            width: 100%;
+        }
+
+        /* --- Cards (Glassmorphism) --- */
+        .card {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
+        }
+
+        .highlight-box {
+            background: rgba(244, 63, 94, 0.1);
+            border-left: 4px solid var(--accent);
+            padding: 1.5rem;
+            border-radius: 0 8px 8px 0;
+            margin-top: 2rem;
+        }
+        
+        .highlight-box strong { color: var(--accent); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 0.5rem; }
+        .highlight-box p { color: #fff; margin: 0; font-size: 0.95rem; }
+
+        /* --- Pricing --- */
+        .price-tag {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 1rem 0;
+            font-family: 'Outfit', sans-serif;
+        }
+        .price-sub { font-size: 0.9rem; color: var(--text-muted); font-weight: 400; }
+        .feature-list li { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+
+        /* --- Table --- */
+        .revenue-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        .revenue-table th, .revenue-table td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+        .revenue-table th {
+            background: rgba(139, 92, 246, 0.15);
+            color: var(--primary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+
+        /* --- Controls --- */
+        .controls {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            gap: 1rem;
+            z-index: 100;
+        }
+        .btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .btn:hover { background: var(--primary); border-color: var(--primary); }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        /* --- Animations --- */
+        .animate-up { animation: fadeUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; opacity: 0; transform: translateY(20px); }
+        .delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; } .delay-3 { animation-delay: 0.3s; } .delay-4 { animation-delay: 0.4s; }
+        @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+        /* ============================================================
+           REALISTIC PHONE MOCKUP STYLES (Embedded)
+           ============================================================ */
+        .phone-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .phone-mockup {
+            width: 300px; /* Slightly smaller for slide fit */
+            height: 600px;
+            background: #000;
+            border-radius: 40px;
+            border: 8px solid #27272a; /* Zinc-800 */
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transform: scale(0.9);
+        }
+
+        .notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 25px;
+            background: #000;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            z-index: 100;
+        }
+
+        .status-bar {
+            height: 35px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #000;
+            background: #fff;
+            padding-top: 8px;
+            z-index: 90;
+        }
+
+        .chat-screen {
+            background: #f8fafc;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #fff;
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .bot-avatar {
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-right: 10px;
+            font-size: 12px;
+        }
+
+        .chat-info h4 { margin: 0; font-size: 13px; color: #0f172a; font-family: 'Inter'; }
+        .chat-info p { margin: 0; font-size: 10px; color: #64748b; }
+
+        .chat-body {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message-row { display: flex; align-items: flex-end; margin-bottom: 2px; }
+        .message-row.user { justify-content: flex-end; }
+        .message-row.bot { justify-content: flex-start; }
+
+        .bubble {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 14px;
+            font-size: 11px;
+            line-height: 1.4;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+        }
+
+        .message-row.user .bubble {
+            background: var(--primary);
+            color: #fff;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message-row.bot .bubble {
+            background: #fff;
+            color: #334155;
+            border-bottom-left-radius: 2px;
+            border: 1px solid #f1f5f9;
+        }
+
+        .chat-input-area {
+            background: #fff;
+            padding: 10px 15px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-fake {
+            flex: 1;
+            background: #f1f5f9;
+            height: 28px;
+            border-radius: 14px;
+            padding: 0 10px;
+            font-size: 11px;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div id="app">
+        
+        <!-- SLIDE 1: Title -->
+        <div class="slide active" id="slide-0">
+            <div class="animate-up">
+                <h1 style="font-size: 3.5rem;">AI Chatbot<br>For Restaurants</h1>
+                <p style="font-size: 1.2rem; max-width: 500px; margin-top: 1rem; color: var(--text-muted);">
+                    Automate reservations, answer instantly, and never miss a customer again.
+                </p>
+                <div style="margin-top: 3rem; display: flex; gap: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 12px; color: var(--text-muted);">
+                        <i class="fa-solid fa-robot fa-lg" style="color: var(--primary);"></i>
+                        <span style="font-size: 0.9rem; font-weight: 600;">24/7 Support</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px; color: var(--text-muted);">
+                        <i class="fa-brands fa-whatsapp fa-lg" style="color: var(--success);"></i>
+                        <span style="font-size: 0.9rem; font-weight: 600;">WhatsApp Ready</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: The Problem -->
+        <div class="slide" id="slide-1">
+            <h2 class="animate-up">The Problem 🥗</h2>
+            <div class="grid-2">
+                <div>
+                    <ul>
+                        <li class="animate-up delay-1"><i class="fa-solid fa-xmark"></i> Slow replies to reservations</li>
+                        <li class="animate-up delay-2"><i class="fa-solid fa-xmark"></i> Repetitive menu/price questions</li>
+                        <li class="animate-up delay-3"><i class="fa-solid fa-xmark"></i> Staff too busy during peak hours</li>
+                        <li class="animate-up delay-4"><i class="fa-solid fa-xmark"></i> Instagram/WhatsApp messages ignored</li>
+                    </ul>
+                </div>
+                <div class="animate-up delay-4">
+                    <div class="card highlight-box">
+                        <strong><i class="fa-solid fa-triangle-exclamation"></i> Real Scenario</strong>
+                        <p>Customer: "Do you have vegan options?"</p>
+                        <p>❌ No one replies</p>
+                        <p style="color: var(--accent); font-weight: 600; margin-top: 5px;">→ Customer books competitor.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: The Solution -->
+        <div class="slide" id="slide-2">
+            <h2 class="animate-up">The Solution 🤖</h2>
+            <div class="grid-2">
+                <div>
+                    <ul>
+                        <li class="animate-up delay-1"><i class="fa-solid fa-check"></i> Instant replies to questions</li>
+                        <li class="animate-up delay-2"><i class="fa-solid fa-check"></i> Handles reservations automatically</li>
+                        <li class="animate-up delay-3"><i class="fa-solid fa-check"></i> Shares menu & pricing info</li>
+                        <li class="animate-up delay-4"><i class="fa-solid fa-check"></i> Collects leads & contacts</li>
+                        <li class="animate-up delay-4"><i class="fa-solid fa-check"></i> Works 24/7 on Web & WhatsApp</li>
+                    </ul>
+                </div>
+                <div class="card animate-up delay-4" style="text-align: center; border-color: var(--primary);">
+                    <h3>Powered by AI</h3>
+                    <p>Technology similar to OpenAI models.</p>
+                    <div style="margin-top: 1rem; font-size: 2rem; color: var(--text-muted);">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <p style="font-size: 0.8rem; margin-top: 10px; opacity: 0.7;">No deep tech explanation needed.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: Key Features -->
+        <div class="slide" id="slide-3">
+            <h2 class="animate-up">✨ Key Features</h2>
+            <div class="grid-3">
+                <div class="card animate-up delay-1">
+                    <i class="fa-solid fa-bolt fa-xl" style="color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h3>Instant Menu</h3>
+                    <p>Explains dishes, ingredients, and prices instantly.</p>
+                </div>
+                <div class="card animate-up delay-2">
+                    <i class="fa-regular fa-calendar-check fa-xl" style="color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h3>Reservations</h3>
+                    <p>Automated table booking system 24/7.</p>
+                </div>
+                <div class="card animate-up delay-3">
+                    <i class="fa-solid fa-comments fa-xl" style="color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h3>Auto FAQ</h3>
+                    <p>Answers "Are you open?" automatically.</p>
+                </div>
+                <div class="card animate-up delay-4">
+                    <i class="fa-solid fa-address-book fa-xl" style="color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h3>Lead Gen</h3>
+                    <p>Collects phone & email for marketing.</p>
+                </div>
+                <div class="card animate-up delay-4">
+                    <i class="fa-solid fa-language fa-xl" style="color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h3>Multi-Language</h3>
+                    <p>Supports tourists and locals.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: Target Market -->
+        <div class="slide" id="slide-4">
+            <h2 class="animate-up">🎯 Target Market</h2>
+            <div class="grid-2">
+                <div class="animate-up delay-1">
+                    <p>Ideal for:</p>
+                    <ul>
+                        <li><i class="fa-solid fa-store"></i> Small & Medium Restaurants</li>
+                        <li><i class="fa-solid fa-mug-hot"></i> Cafés & Bakeries</li>
+                        <li><i class="fa-solid fa-burger"></i> Fast Food Shops</li>
+                    </ul>
+                </div>
+                <div class="card animate-up delay-2" style="background: rgba(139, 92, 246, 0.1);">
+                    <h3>Perfect Client</h3>
+                    <ul style="margin-top: 1rem;">
+                        <li style="color: #fff;">✔ Active Instagram pages</li>
+                        <li style="color: #fff;">✔ High question volume</li>
+                        <li style="color: #fff;">✔ Busy, overwhelmed staff</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: Pricing -->
+        <div class="slide" id="slide-5">
+            <h2 class="animate-up">💰 Pricing Model</h2>
+            <div class="grid-3">
+                <div class="card animate-up delay-1">
+                    <h3>Basic</h3>
+                    <div class="price-tag">$29<span class="price-sub">/mo</span></div>
+                    <ul class="feature-list">
+                        <li><i class="fa-solid fa-check"></i> Automated replies</li>
+                        <li><i class="fa-solid fa-check"></i> FAQ support</li>
+                    </ul>
+                </div>
+                <div class="card animate-up delay-2" style="border-color: var(--primary); box-shadow: 0 0 20px var(--primary-glow);">
+                    <div style="text-align:center; color: var(--primary); font-size: 0.7rem; font-weight:700; text-transform:uppercase; margin-bottom:10px;">Most Popular</div>
+                    <h3>Pro</h3>
+                    <div class="price-tag">$59<span class="price-sub">/mo</span></div>
+                    <ul class="feature-list">
+                        <li><i class="fa-solid fa-check"></i> All Basic features</li>
+                        <li><i class="fa-solid fa-check"></i> Reservations system</li>
+                        <li><i class="fa-solid fa-check"></i> Menu integration</li>
+                        <li><i class="fa-solid fa-check"></i> Lead collection</li>
+                    </ul>
+                </div>
+                <div class="card animate-up delay-3">
+                    <h3>Premium</h3>
+                    <div class="price-tag">$99<span class="price-sub">/mo</span></div>
+                    <ul class="feature-list">
+                        <li><i class="fa-solid fa-check"></i> All Pro features</li>
+                        <li><i class="fa-solid fa-check"></i> Multi-language</li>
+                        <li><i class="fa-solid fa-check"></i> Analytics dashboard</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: Sales Strategy -->
+        <div class="slide" id="slide-6">
+            <h2 class="animate-up">🚀 Sales Strategy</h2>
+            <div class="grid-2">
+                <div class="animate-up delay-1">
+                    <h3>Lead Channels</h3>
+                    <ul>
+                        <li><i class="fa-solid fa-person-walking"></i> Visit local restaurants</li>
+                        <li><i class="fa-brands fa-instagram"></i> Contact via Instagram DM</li>
+                        <li><i class="fa-solid fa-envelope"></i> Cold email owners</li>
+                        <li><i class="fa-solid fa-laptop"></i> Walk-in demos</li>
+                    </ul>
+                </div>
+                <div class="card animate-up delay-2">
+                    <h3>Sales Script</h3>
+                    <p style="font-style: italic; color: #e4e4e7; border-left: 3px solid var(--primary); padding-left: 1rem; font-size: 0.95rem;">
+                        "Hi, we built an AI chatbot that helps restaurants reply instantly to customer questions and manage reservations automatically. Would you like a free demo?"
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: Revenue -->
+        <div class="slide" id="slide-7">
+            <h2 class="animate-up">📈 Revenue Projection</h2>
+            <div class="grid-2">
+                <div class="animate-up delay-1">
+                    <p>Conservative Calculation:</p>
+                    <ul>
+                        <li><i class="fa-solid fa-store"></i> 20 Restaurants</li>
+                        <li><i class="fa-solid fa-tag"></i> $49/month avg</li>
+                    </ul>
+                    <div class="price-tag" style="color: var(--success);">$980<span class="price-sub">/mo</span></div>
+                    <p style="font-size: 0.9rem;">= $11,760/year recurring</p>
+                </div>
+                <div class="animate-up delay-2">
+                    <table class="revenue-table">
+                        <thead>
+                            <tr>
+                                <th>Clients</th>
+                                <th>Price</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>20</td><td>$49</td><td style="color: var(--success); font-weight: bold;">$980</td></tr>
+                            <tr><td>50</td><td>$49</td><td style="color: var(--success); font-weight: bold;">$2,450</td></tr>
+                            <tr><td>100</td><td>$49</td><td style="color: var(--success); font-weight: bold;">$4,900</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 9: Conclusion -->
+        <div class="slide" id="slide-8">
+            <h2 class="animate-up">🎯 Conclusion</h2>
+            <div class="grid-2">
+                <div class="animate-up delay-1">
+                    <p>This solution delivers:</p>
+                    <ul>
+                        <li><i class="fa-solid fa-clock"></i> <strong>Staff time saved</strong></li>
+                        <li><i class="fa-solid fa-gauge-high"></i> <strong>Faster response speed</strong></li>
+                        <li><i class="fa-solid fa-book-open"></i> <strong>Increased reservations</strong></li>
+                        <li><i class="fa-solid fa-sack-dollar"></i> <strong>New revenue stream</strong></li>
+                    </ul>
+                </div>
+                <div class="card animate-up delay-2" style="background: rgba(34, 197, 94, 0.1); border-color: var(--success);">
+                    <h3 style="color: var(--success);">Next Steps</h3>
+                    <ul style="color: #e4e4e7;">
+                        <li><i class="fa-solid fa-check"></i> Create visual mockups</li>
+                        <li><i class="fa-solid fa-check"></i> Build conversation examples</li>
+                        <li><i class="fa-solid fa-check"></i> Design fake UI</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 10: Execution (The Boom) -->
+        <div class="slide" id="slide-9">
+            <h2 class="animate-up">🔥 The "Boom" Factor</h2>
+            <div class="grid-2">
+                <div class="animate-up delay-1">
+                    <h3>Visual Asset Creation</h3>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">
+                        Use Canva to create realistic phone mockups. Embed the actual conversation flow to show clients exactly how it works.
+                    </p>
+                    <div style="margin-top: 2rem;">
+                        <div style="margin-bottom: 1rem; padding: 1rem; background: rgba(255,255,255,0.03); border-radius: 8px;">
+                            <strong style="color: var(--primary); display: block; margin-bottom: 5px;">1. Search "Mobile Mockup"</strong>
+                            <span style="font-size: 0.85rem;">Choose a clean phone template.</span>
+                        </div>
+                        <div style="margin-bottom: 1rem; padding: 1rem; background: rgba(255,255,255,0.03); border-radius: 8px;">
+                            <strong style="color: var(--primary); display: block; margin-bottom: 5px;">2. Add Dialogue</strong>
+                            <span style="font-size: 0.85rem;">Paste the vegan/booking chat inside.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- The Interactive High-Fidelity Mockup -->
+                <div class="phone-container animate-up delay-2">
+                    <div class="phone-mockup">
+                        <div class="notch"></div>
+                        <div class="status-bar">
+                            <span>9:41</span>
+                            <div style="display: flex; gap: 5px;">
+                                <i class="fa-solid fa-signal"></i>
+                                <i class="fa-solid fa-battery-full"></i>
+                            </div>
+                        </div>
+                        <div class="chat-screen">
+                            <div class="chat-header">
+                                <div class="bot-avatar"><i class="fa-solid fa-robot"></i></div>
+                                <div class="chat-info">
+                                    <h4>Bella Italia AI</h4>
+                                    <p>Online • Replies instantly</p>
+                                </div>
+                            </div>
+                            <div class="chat-body" id="chatBody">
+                                <!-- Messages injected by JS -->
+                            </div>
+                            <div class="chat-input-area">
+                                <div class="input-fake">Message...</div>
+                                <i class="fa-regular fa-face-smile" style="color: #94a3b8; font-size: 16px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Navigation -->
+    <div class="controls">
+        <button class="btn" onclick="prevSlide()"><i class="fa-solid fa-arrow-left"></i> Prev</button>
+        <button class="btn" onclick="nextSlide()">Next <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const progressBar = document.getElementById('progressBar');
+        const totalSlides = slides.length;
+
+        function updateSlide() {
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active');
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                }
+            });
+            
+            const progress = ((currentSlide + 1) / totalSlides) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            if(currentSlide === 9) {
+                resetChat();
+                startChatAnimation();
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') { nextSlide(); } 
+            else if (e.key === 'ArrowLeft') { prevSlide(); }
+        });
+
+        // --- Chat Animation Logic for the Mockup ---
+        const chatBody = document.getElementById('chatBody');
+        let chatTimeout;
+
+        const chatScript = [
+            { type: 'user', text: 'Do you have vegan options?' },
+            { type: 'bot', text: 'Yes! We offer vegan pasta, vegan burgers, and plant-based salads.' },
+            { type: 'user', text: 'Can I book a table for 7 PM?' },
+            { type: 'bot', text: 'Your table for 2 people at 7 PM is confirmed. Please share your contact number.' }
+        ];
+
+        function addMessage(msg) {
+            const div = document.createElement('div');
+            div.className = `message-row ${msg.type}`;
+            div.innerHTML = `<div class="bubble">${msg.text}</div>`;
+            chatBody.appendChild(div);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function resetChat() {
+            chatBody.innerHTML = '';
+            clearTimeout(chatTimeout);
+        }
+
+        function startChatAnimation() {
+            let i = 0;
+            function run() {
+                if (i < chatScript.length) {
+                    addMessage(chatScript[i]);
+                    i++;
+                    chatTimeout = setTimeout(run, 1200);
+                }
+            }
+            run();
+        }
+
+        updateSlide();
+    </script>
+</body>
+</html>
